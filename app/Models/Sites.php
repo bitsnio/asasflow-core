@@ -5,13 +5,14 @@ namespace Modules\Core\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Bitsnio\AsasFlow\Features\Tenancy\Models\Tenant;
+use Bitsnio\AsasFlow\Features\Tenancy\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Modules\Core\Models\Users;
 
 class Sites extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, BelongsToTenant;
 
     protected $fillable = [
         // @asasflow:generated-fillable:start

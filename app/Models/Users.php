@@ -3,6 +3,8 @@
 namespace Modules\Core\Models;
 
 use Bitsnio\AsasFlow\Features\Tenancy\Models\Tenant;
+use Bitsnio\AsasFlow\Features\Tenancy\Traits\BelongsToTenant;
+use Bitsnio\AsasFlow\Features\Tenancy\Traits\HasEntityScopes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -12,9 +14,14 @@ use Spatie\Permission\Traits\HasRoles;
 
 class Users extends Authenticatable implements JWTSubject
 {
-    use SoftDeletes, Notifiable, HasRoles;
+    use SoftDeletes, Notifiable, HasRoles, BelongsToTenant, HasEntityScopes;
 
     protected string $guard_name = 'api';
+
+    /**
+     * Users are managed at the tenant level (admins can view/edit users across all sites in their tenant).
+     */
+    public bool $disableSiteScope = true;
 
     protected $fillable = [
         // @asasflow:generated-fillable:start
@@ -24,14 +31,12 @@ class Users extends Authenticatable implements JWTSubject
         'lastName',
         'email',
         'password',
-        'email_verified_at',
-        'role_id',
         // @asasflow:generated-fillable:end
     ];
 
     protected $casts = [
         // @asasflow:generated-casts:start
-        'email_verified_at' => 'datetime',
+        'site_id' => 'integer',
         'password' => 'hashed',
         // @asasflow:generated-casts:end
     ];

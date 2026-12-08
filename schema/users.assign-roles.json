@@ -1,0 +1,51 @@
+{
+  "schema": {
+    "title": "Assign Roles",
+    "type": "object",
+    "properties": {
+      "user_ids": {
+        "type": "multi-select",
+        "title": "Users",
+        "description": "Users who should receive these roles.",
+        "widget": {
+          "formlyConfig": {
+            "type": "multi-select",
+            "props": {
+              "optionsUrl": "/dropdown/users/name/id",
+              "placeholder": "Select users",
+              "filter": true
+            }
+          }
+        }
+      },
+      "roles": {
+        "type": "multi-select",
+        "title": "Roles",
+        "description": "Roles to assign.",
+        "widget": {
+          "formlyConfig": {
+            "type": "multi-select",
+            "props": {
+              "optionsUrl": "/dropdown/roles/name/id",
+              "placeholder": "Select roles",
+              "filter": true
+            }
+          }
+        }
+      },
+      "replace_existing": {
+        "type": "boolean",
+        "title": "Replace existing roles",
+        "default": true,
+        "widget": {
+          "formlyConfig": {
+            "type": "checkbox",
+            "props": { "label": "Replace existing roles" }
+          }
+        }
+      }
+    },
+    "required": ["user_ids", "roles"]
+  },
+  "model": { "user_ids": [], "roles": [], "replace_existing": true }
+}

@@ -1,7 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Modules\Core\Http\Controllers\Core\Access\Users\UsersController;
+use Modules\Core\Http\Controllers\Access\Users\UsersController;
 
 
 /*

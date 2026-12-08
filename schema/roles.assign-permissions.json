@@ -1,0 +1,10 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "roles.assign-permissions",
+    "title": "Assign permissions to role",
+    "description": "Assign permissions to role",
+    "type": "object",
+    "properties": [],
+    "required": [],
+    "additionalProperties": true
+}

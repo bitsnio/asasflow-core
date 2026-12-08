@@ -1,13 +1,13 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Modules\Core\Http\Controllers\Core\Tenancy\Tenants\TenantsController;
-use Modules\Core\Http\Controllers\Core\Tenancy\TenantDomains\TenantDomainsController;
-use Modules\Core\Http\Controllers\Core\Tenancy\Sites\SitesController;
-use Modules\Core\Http\Controllers\Core\Access\Users\UsersController;
-use Modules\Core\Http\Controllers\Core\Access\Roles\RolesController;
-use Modules\Core\Http\Controllers\Core\Access\Permissions\PermissionsController;
-use Modules\Core\Http\Controllers\Core\Configuration\Settings\SettingsController;
+use Modules\Core\Http\Controllers\Tenancy\Tenants\TenantsController;
+use Modules\Core\Http\Controllers\Tenancy\TenantDomains\TenantDomainsController;
+use Modules\Core\Http\Controllers\Tenancy\Sites\SitesController;
+use Modules\Core\Http\Controllers\Access\Users\UsersController;
+use Modules\Core\Http\Controllers\Access\Roles\RolesController;
+use Modules\Core\Http\Controllers\Access\Permissions\PermissionsController;
+use Modules\Core\Http\Controllers\Configuration\Settings\SettingsController;
 
 Route::prefix('core')
     ->middleware(['auth:api'])
@@ -37,6 +37,10 @@ Route::prefix('core')
         Route::post('users/deactivate', [UsersController::class, 'deactivate']);
 
         Route::post('users/assign-roles', [UsersController::class, 'assignRoles']);
+
+        Route::post('users/edit-roles', [UsersController::class, 'editRoles']);
+
+        Route::post('users/assign-scope', [UsersController::class, 'assignScope']);
 
         Route::post('users/logout', [UsersController::class, 'logout']);
 

@@ -1,6 +1,11 @@
 {
   "$id": "https://api.bitsnio.com/schemas/tenant-user-management.json",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "operations": {
+    "edit": {
+      "exclude": ["password"]
+    }
+  },
   "schema": {
     "title": "Tenant & User Management Form",
     "description": "User form configuration with multi-tenancy and site assignments.",
@@ -9,7 +14,6 @@
       "firstName",
       "lastName",
       "email",
-      "tenant_id",
       "site_id",
       "role_id"
     ],
@@ -17,65 +21,33 @@
       "firstName": {
         "type": "string",
         "title": "First Name",
-		"maxLength": 100
+        "maxLength": 100
       },
-      "lastName": {
-        "type": "string",
-        "title": "Last Name",
-		"maxLength": 100
-      },
+      "lastName": { "type": "string", "title": "Last Name", "maxLength": 100 },
       "email": {
         "type": "string",
         "title": "Email Address",
         "minLength": 5,
-		"unique": true,
-		"format": "email"
+        "maxLength": 255,
+        "format": "email",
+        "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
       },
       "password": {
-        "type": "string",
+        "type": "password",
         "title": "Password",
-        "minLength": 8,
-        "widget": {
-          "formlyConfig": {
-            "type": "input",
-            "templateOptions": {
-              "type": "password"
-            }
-          }
-        }
-      },
-      "email_verified_at": {
-        "type": ["string", "null"],
-        "format": "date-time",
-        "title": "Email Verified At",
-        "readOnly": true
-      },
-      "tenant_id": {
-        "type": "string",
-        "title": "Select Tenant",
-        "widget": {
-          "formlyConfig": {
-            "type": "hidden"
-          }
-        }
+        "minLength": 8
       },
       "site_id": {
-        "type": "string",
+        "type": "integer",
         "title": "Assigned Site",
-        "x-data-source": "active_sites",
         "widget": {
           "formlyConfig": {
-            "type": "select"
-          }
-        }
-      },
-      "role_id": {
-        "type": "string",
-        "title": "User Role",
-        "x-data-source": "roles_list",
-        "widget": {
-          "formlyConfig": {
-            "type": "select"
+            "type": "select",
+            "props": {
+              "optionsUrl": "/dropdown/sites/name/id?is_active=true",
+              "placeholder": "Select a site",
+              "filter": true
+            }
           }
         }
       }
@@ -83,9 +55,9 @@
   },
   "model": {
     "firstName": "",
+    "lastName": "",
     "email": "",
-    "tenant_id": "",
-    "site_id": "",
-    "role_id": ""
+    "password": "",
+    "site_id": null
   }
 }

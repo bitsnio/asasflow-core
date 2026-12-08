@@ -1,10 +1,10 @@
 ### Core API — REST Client (End-to-End Flow)
-# @baseUrl = http://localhost:8000
-@baseUrl = http://servicespf.bitsnio.com
+@baseUrl = http://localhost:8000
+# @baseUrl = http://servicespf.bitsnio.com
 @token = {{login.response.body.data.token}}
 @tenantId = 1
 @siteId = 1
-@userId = 1
+@userId = null
 @roleId = 1
 @permissionId = 1
 
@@ -34,7 +34,7 @@ Authorization: Bearer {{token}}
 Accept: application/json
 
 ### 2.2 Fetch Users Schema for Edit (With id -> populates model with DB record)
-GET {{baseUrl}}/schema?link=core/access/users&id={{userId}}
+GET {{baseUrl}}/schema?link=core/access/roles&id={{userId}}
 Authorization: Bearer {{token}}
 Accept: application/json
 
@@ -57,7 +57,11 @@ Accept: application/json
 GET {{baseUrl}}/schema?link=core/tenancy/sites&id={{siteId}}
 Authorization: Bearer {{token}}
 Accept: application/json
+###
 
+GET {{baseUrl}}/schema?link=core/access/users&id=3
+Authorization: Bearer {{token}}
+Accept: application/json
 
 ### ============================================================
 ### STEP 3. CREATE ROLES (MODULE-BASED & STANDARD)
@@ -93,8 +97,8 @@ Content-Type: application/json
     "modules": ["Core"],
     "permissions": [
         "core.access.users.view",
-        "core.access.users.activate.execute",
-        "core.access.users.reset-password.execute"
+        "core.access.users.activate",
+        "core.access.users.reset-password"
     ],
     "except": []
 }

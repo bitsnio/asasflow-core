@@ -1,4 +1,3 @@
-
 {
   "$id": "https://example.com/schemas/roles.schema.json",
   "version": "1.0.0",
@@ -7,57 +6,71 @@
     "migration": false
   },
   "schema": {
-    "title": "Create Role",
-    "description": "Create a role for the current tenant.",
+    "title": "Role Permission Form",
     "type": "object",
-    "required": [
-      "name"
-    ],
     "properties": {
       "name": {
         "type": "string",
         "title": "Role Name",
-        "description": "Enter a unique name for this role.",
-        "minLength": 2,
-        "maxLength": 125,
-        "pattern": ".*\\S.*",
-        "widget": {
-          "formlyConfig": {
-            "props": {
-              "placeholder": "e.g. Branch Manager",
-              "required": true
-            }
-          }
-        }
+        "description": "Enter the name of the role"
       },
       "description": {
-        "type": [
-          "string",
-          "null"
-        ],
-        "title": "Description",
-        "description": "Optional details about the role.",
-        "maxLength": 1000,
+        "type": "textarea",
+        "title": "Description"
+      },
+      "modules": {
+        "type": "select",
+        "title": "Module",
+        "description": "Select a module",
+        "virtual": true,
         "widget": {
           "formlyConfig": {
-            "type": "textarea",
+            "type": "select",
             "props": {
-              "placeholder": "Describe the role's responsibilities",
-              "rows": 3
+              "optionsUrl": "/dropdown/modules/name",
+              "placeholder": "Select a module",
+              "filter": true
             }
           }
         }
       },
-      "is_active": {
-        "type": "boolean",
-        "title": "Active",
-        "default": true
+      "permissions": {
+        "type": "multi-select",
+        "title": "Permissions",
+        "description": "Select permissions based on module",
+        "widget": {
+          "formlyConfig": {
+            "type": "multi-select",
+            "props": {
+              "optionsUrl": "/dropdown/permissions/name/id?module={{modules}}",
+              "placeholder": "Select permissions"
+            }
+          }
+        }
+      },
+      "except": {
+        "type": "multi-select",
+        "title": "Exclude Permissions",
+        "description": "Select permissions which you want to exclude from the selected permissions",
+        "virtual": true,
+        "widget": {
+          "formlyConfig": {
+            "type": "multi-select",
+            "props": {
+              "optionsUrl": "/dropdown/permissions/name/id?module={{modules}}",
+              "placeholder": "Select permissions"
+            }
+          }
+        }
       }
-    }
+    },
+    "required": ["name", "modules", "permissions"]
   },
   "model": {
     "name": "",
-    "description": null,
-    "is_active": true
+    "modules": null,
+    "permissions": null,
+    "except": null,
+    "description": ""
   }
 }

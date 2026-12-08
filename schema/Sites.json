@@ -6,8 +6,7 @@
         "description": "Physical branches, warehouses, or subsidiaries for a tenant.",
         "type": "object",
         "required": [
-            "name",
-            "code"
+            "name"
         ],
         "properties": {
             "name": {
@@ -17,7 +16,12 @@
             "code": {
                 "type": "string",
                 "title": "Site Code",
-                "description": "Unique short code (e.g. HQ-01, WH-EAST)"
+                "description": "Unique short code (e.g. HQ-01, WH-EAST)",
+               "widget": {
+                    "formlyConfig": {
+                        "type": "hidden"
+                    }
+                }
             },
             "phone": {
                 "type": "string",

@@ -1,0 +1,43 @@
+{
+  "schema": {
+    "title": "Assign Entity Scope",
+    "description": "Bind this user to one or more domain entities (e.g. Customer, Vendor, Location). Leave empty to keep user unscoped within the tenant.",
+    "type": "object",
+    "properties": {
+      "scope_type": {
+        "type": "select",
+        "title": "Entity Type",
+        "virtual": true,
+        "widget": {
+          "formlyConfig": {
+            "type": "select",
+            "props": {
+              "optionsUrl": "/dropdown/entity_scopes/label/value",
+              "placeholder": "Select entity type (e.g. Customer, Vendor)",
+              "filter": true
+            }
+          }
+        }
+      },
+      "scope_ids": {
+        "type": "multi-select",
+        "title": "Assigned Entity Record(s)",
+        "virtual": true,
+        "widget": {
+          "formlyConfig": {
+            "type": "multi-select",
+            "props": {
+              "optionsUrl": "/dropdown/entity_scope_records/label/value?scope_type={{scope_type}}",
+              "placeholder": "Select entity record(s)",
+              "filter": true
+            }
+          }
+        }
+      }
+    }
+  },
+  "model": {
+    "scope_type": null,
+    "scope_ids": []
+  }
+}

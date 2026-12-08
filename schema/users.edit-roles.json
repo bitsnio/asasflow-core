@@ -1,0 +1,23 @@
+{
+  "schema": {
+    "title": "Assigned role",
+    "type": "object",
+    "properties": {
+      "roles": {
+        "type": "multi-select",
+        "title": "Roles",
+        "widget": {
+          "formlyConfig": {
+            "type": "multi-select",
+            "props": {
+              "optionsUrl": "/dropdown/roles/name/id",
+              "placeholder": "No roles",
+              "filter": true
+            }
+          }
+        }
+      }
+    }
+  },
+  "model": { "roles": [] }
+}
