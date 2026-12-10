@@ -13,7 +13,6 @@ class PermissionsResource extends JsonResource
     {
         return [
         // @asasflow:generated-fields:start
-
         // @asasflow:generated-fields:end
         ];
     }

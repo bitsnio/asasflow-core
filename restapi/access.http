@@ -198,8 +198,7 @@ Content-Type: application/json
     "email": "officer@primary.localhost",
     "password": "password123",
     "tenant_id": {{tenantId}},
-    "site_id": {{siteId}},
-    "role_id": "Support Officer"
+    "site_id": {{siteId}}
 }
 
 ### 5.2 Assign Role(s) to User(s) (Also clears user's cached menu automatically)

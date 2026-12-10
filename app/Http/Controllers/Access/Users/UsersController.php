@@ -142,7 +142,7 @@ class UsersController extends Controller
                 'email' => $user->email,
                 'tenant_id' => $user->tenant_id,
                 'site_id' => $user->site_id,
-                'role_id' => $user->role_id,
+                'role_id' => $user->roles->first()?->name,
                 'roles' => $user->roles->pluck('name')->values()->toArray(),
                 'scopes' => $user->getEntityScopes(),
             ];
@@ -187,7 +187,7 @@ class UsersController extends Controller
             'password' => ['required', 'string', 'min:8'],
             'tenant_id' => ['required', 'integer'],
             'site_id' => ['nullable', 'integer'],
-            'role_id' => ['required', 'string'],
+            'role_id' => ['sometimes', 'nullable', 'string'],
         ]);
 
         if ($validator->fails()) {
@@ -195,9 +195,16 @@ class UsersController extends Controller
         }
 
         $data = $validator->validated();
+        $requestedRole = $data['role_id'] ?? null;
+        unset($data['role_id']);
+
         $data['password'] = Hash::make($data['password']);
 
         $user = Users::create($data);
+
+        if (is_string($requestedRole) && trim($requestedRole) !== '') {
+            Permission::assignRoleToUsers($requestedRole, $user->id, true);
+        }
 
         return $this->createdResponse(
             new UsersResource($user),

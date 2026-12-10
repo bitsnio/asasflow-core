@@ -13,8 +13,8 @@ class PermissionsRequest extends FormRequest
 
     public function rules(): array
     {
-        // @asasflow:rules:start
+        // @asasflow:generated-rules:start
         return [];
-        // @asasflow:rules:end
+        // @asasflow:generated-rules:end
     }
 }

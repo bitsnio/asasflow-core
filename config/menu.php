@@ -264,9 +264,10 @@ return [
                         'title' => 'Permissions Management',
                         'type' => 'resource',
                         'icon' => 'lock-outline',
-                        'model' => true,
+                        'model' => false,
                         'tenancy' => false, // Global system permissions (no tenant_id)
                         'site' => false,
+                        'hidden' => true, // Permissions are managed via roles, not directly
 
                         'permissions' => [
                             'view' => 'View permissions',

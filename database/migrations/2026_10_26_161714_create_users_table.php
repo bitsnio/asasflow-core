@@ -13,13 +13,12 @@ return new class extends Migration
             // @asasflow:columns:start
             $table->foreignId('tenant_id')->index();
             $table->foreignId('site_id')->nullable()->index();
-            $table->string('firstName', 255);
-            $table->string('lastName', 255);
+            $table->string('firstName', 100);
+            $table->string('lastName', 100);
             $table->string('email', 255);
             $table->string('password', 255)->nullable();
+            // @asasflow:columns:end
             $table->dateTime('email_verified_at')->nullable();
-            $table->string('role_id', 255);
-        // @asasflow:columns:end
             $table->timestamps();
             $table->softDeletes();
             $table->unique(['tenant_id', 'email'], 'users_tenant_id_email_unique');

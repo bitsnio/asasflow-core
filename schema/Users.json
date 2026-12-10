@@ -14,8 +14,7 @@
       "firstName",
       "lastName",
       "email",
-      "site_id",
-      "role_id"
+      "site_id"
     ],
     "properties": {
       "firstName": {
