@@ -12,50 +12,53 @@ use Bitsnio\AsasFlow\Foundation\Models\Role;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Modules\Core\Models\Sites;
 use Modules\Core\Models\Users;
 
-class InitialCoreSeeder extends Seeder
+class CreateSuperAdminSeeder extends Seeder
 {
     /**
-     * Production-safe bootstrap seeder:
-     * 1. Syncs all module permissions and ensures the global `super-admin` role exists.
-     * 2. Creates the initial landlord/primary Tenant, verified TenantDomain, HQ Site,
-     *    and System Super Admin user (unless a specific --tenant context is already active).
+     * Platform-level bootstrap seeder (run ONCE without --tenant):
+     *
+     * 1. Ensures the platform landlord tenant (`primary`) and verified domain exist
+     *    so the super-admin can authenticate via JWT/tenancy middleware.
+     * 2. Syncs all module permissions defined across discovered modules.
+     * 3. Creates the `super-admin` role granted ONLY Tenant Management permissions
+     *    (`core.tenancy.tenants.*` & `core.tenancy.tenant-domains.*`).
+     * 4. Creates the bootstrap System Super Admin (`admin@primary.localhost` / `password123`).
+     *
+     * Does NOT create business operational roles, sites, or sample business data.
      */
     public function run(): void
     {
         $hadTenantContext = TenantContext::getCurrentTenant() !== null || TenantContext::getTenantId() !== null;
 
         try {
-            DB::transaction(function () use ($hadTenantContext) {
-                $tenant = TenantContext::getCurrentTenant();
+            DB::transaction(function () {
+                $tenant = Tenant::updateOrCreate(
+                    ['slug' => 'primary'],
+                    [
+                        'name'           => 'Platform Landlord',
+                        'email'          => 'admin@primary.localhost',
+                        'contact_number' => '+966-11-000-0000',
+                        'domain'         => 'primary.localhost',
+                        'database'       => null,
+                        'settings'       => [
+                            'timezone' => 'UTC',
+                            'currency' => 'SAR',
+                        ],
+                        'plan'           => 'enterprise',
+                        'valid_until'    => null,
+                        'max_users'      => null,
+                        'allowed_modules' => null,
+                        'allowed_menus'  => null,
+                        'is_active'      => true,
+                    ]
+                );
 
-                if (! $tenant && TenantContext::getTenantId() !== null) {
-                    $tenant = Tenant::find(TenantContext::getTenantId());
-                }
+                TenantContext::setTenant($tenant);
 
-                if (! $tenant) {
-                    $tenant = Tenant::updateOrCreate(
-                        ['slug' => 'primary'],
-                        [
-                            'name'      => 'Primary Organization',
-                            'domain'    => 'primary.localhost',
-                            'database'  => null,
-                            'settings'  => [
-                                'timezone' => 'UTC',
-                                'currency' => 'SAR',
-                            ],
-                            'plan'      => 'enterprise',
-                            'is_active' => true,
-                        ]
-                    );
+                $domainName = (string) ($tenant->domain ?: 'primary.localhost');
 
-                    TenantContext::setTenant($tenant);
-                }
-
-                // Ensure a verified TenantDomain exists for the tenant
-                $domainName = (string) ($tenant->domain ?: ($tenant->slug . '.localhost'));
                 TenantDomain::updateOrCreate(
                     ['domain' => $domainName],
                     [
@@ -65,23 +68,6 @@ class InitialCoreSeeder extends Seeder
                     ]
                 );
 
-                // Ensure at least one primary HQ site exists for this tenant
-                $site = Sites::withoutTenantScopes()->updateOrCreate(
-                    [
-                        'tenant_id' => $tenant->id,
-                        'code'      => 'HQ',
-                    ],
-                    [
-                        'name'      => $tenant->name . ' HQ',
-                        'phone'     => '+966-11-000-0001',
-                        'email'     => 'hq@' . $domainName,
-                        'address'   => '100 King Fahd Road, Headquarters',
-                        'is_active' => true,
-                    ]
-                );
-
-                TenantContext::setSiteId($site->id);
-
                 // Sync every permission defined across all discovered modules
                 Permission::syncPermissions();
 
@@ -89,7 +75,24 @@ class InitialCoreSeeder extends Seeder
                     array_column(Permission::getAllPermissions(null, false), 'name')
                 ));
 
-                // Ensure the global super-admin role exists (only super-admin manages tenants)
+                // Super-admin is strictly limited to Tenant & Tenant Domain management
+                $tenantManagementPermissions = array_values(array_intersect(
+                    [
+                        'core.tenancy.tenants.view',
+                        'core.tenancy.tenants.create',
+                        'core.tenancy.tenants.update',
+                        'core.tenancy.tenants.delete',
+                        'core.tenancy.tenants.activate',
+                        'core.tenancy.tenants.suspend',
+                        'core.tenancy.tenant-domains.view',
+                        'core.tenancy.tenant-domains.create',
+                        'core.tenancy.tenant-domains.update',
+                        'core.tenancy.tenant-domains.delete',
+                        'core.tenancy.tenant-domains.verify',
+                    ],
+                    $allPermissionNames
+                ));
+
                 $superAdminRole = Role::withoutTenantScopes()
                     ->withTrashed()
                     ->where('name', 'super-admin')
@@ -101,7 +104,8 @@ class InitialCoreSeeder extends Seeder
                         $superAdminRole->restore();
                     }
                     $superAdminRole->update([
-                        'description' => 'Platform Super Administrator with unrestricted access across all modules and tenants.',
+                        'tenant_id'   => $tenant->id,
+                        'description' => 'Platform Super Administrator restricted strictly to creating and managing tenants and tenant domains.',
                         'is_active'   => true,
                     ]);
                 } else {
@@ -109,34 +113,33 @@ class InitialCoreSeeder extends Seeder
                         'tenant_id'   => $tenant->id,
                         'name'        => 'super-admin',
                         'guard_name'  => 'api',
-                        'description' => 'Platform Super Administrator with unrestricted access across all modules and tenants.',
+                        'description' => 'Platform Super Administrator restricted strictly to creating and managing tenants and tenant domains.',
                         'is_active'   => true,
                     ]);
                 }
 
-                Permission::assignPermissionsToRole($superAdminRole->id, $allPermissionNames, true, 'api');
+                Permission::assignPermissionsToRole($superAdminRole->id, $tenantManagementPermissions, true, 'api');
 
-                // Create the bootstrap System Super Admin on initial production deploy (when not targeting another tenant)
-                if (! $hadTenantContext) {
-                    $admin = Users::withoutTenantScopes()->updateOrCreate(
-                        [
-                            'tenant_id' => $tenant->id,
-                            'email'     => 'admin@' . $domainName,
-                        ],
-                        [
-                            'site_id'   => $site->id,
-                            'firstName' => 'System',
-                            'lastName'  => 'Admin',
-                            'password'  => Hash::make('password123'),
-                        ]
-                    );
+                $admin = Users::withoutTenantScopes()->updateOrCreate(
+                    [
+                        'tenant_id' => $tenant->id,
+                        'email'     => 'admin@' . $domainName,
+                    ],
+                    [
+                        'site_id'   => null,
+                        'firstName' => 'System',
+                        'lastName'  => 'Admin',
+                        'password'  => Hash::make('password123'),
+                    ]
+                );
 
-                    if ($admin->email_verified_at === null) {
-                        $admin->forceFill(['email_verified_at' => now()])->save();
-                    }
-
-                    Permission::assignRoleToUsers($superAdminRole->id, $admin->id, true, 'api');
+                if ($admin->email_verified_at === null) {
+                    $admin->forceFill(['email_verified_at' => now()])->save();
                 }
+
+                $admin->clearEntityScopes();
+
+                Permission::assignRoleToUsers($superAdminRole->id, $admin->id, true, 'api');
             });
         } finally {
             if (! $hadTenantContext) {

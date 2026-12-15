@@ -6,34 +6,25 @@ namespace Modules\Core\Database\Seeders;
 
 use Bitsnio\AsasFlow\Facades\Permission;
 use Bitsnio\AsasFlow\Features\Tenancy\Models\Tenant;
-use Bitsnio\AsasFlow\Features\Tenancy\Services\TenantContext;
+use Bitsnio\AsasFlow\Foundation\Database\Concerns\TargetsTenant;
 use Bitsnio\AsasFlow\Foundation\Models\Role;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 class CoreRolesSeeder extends Seeder
 {
+    use TargetsTenant;
+
     /**
-     * Production-safe tenant role seeder (creates ONLY roles, zero demo users).
+     * Production-safe tenant role seeder (creates ONLY operational roles, zero demo users).
      *
-     * Respects TenantContext (--tenant=<id|slug>) so you can seed roles cleanly into
-     * any production or test tenant without colliding with other tenants.
+     * Requires an explicit target tenant (`--tenant=<id|slug>` or `$tenant` argument).
+     * Automatically filters permissions against the tenant's `allowed_modules` & `allowed_menus` if configured.
      */
-    public function run(): void
+    public function run(int|string|null $tenant = null): void
     {
-        $hadTenantContext = TenantContext::getCurrentTenant() !== null || TenantContext::getTenantId() !== null;
-
-        try {
-            DB::transaction(function () {
-                $tenant = self::resolveTenant();
-
-                if (! $tenant) {
-                    $this->call(InitialCoreSeeder::class);
-                    $tenant = self::resolveTenant();
-                }
-
-                TenantContext::setTenant($tenant);
-
+        $this->withTargetTenant($tenant, function (Tenant $resolvedTenant): void {
+            DB::transaction(function () use ($resolvedTenant): void {
                 // Sync every permission defined across all discovered modules
                 Permission::syncPermissions();
 
@@ -41,9 +32,15 @@ class CoreRolesSeeder extends Seeder
                     array_column(Permission::getAllPermissions(null, false), 'name')
                 ));
 
-                foreach ($this->roleDefinitions($allPermissions) as $baseName => $definition) {
-                    $permissions = $this->filterAvailablePermissions($definition['permissions'], $allPermissions);
-                    $roleName = self::roleNameForTenant($tenant, $baseName);
+                // Respect tenant module/menu entitlements when assigning role permissions
+                $entitledPermissions = array_values(array_filter(
+                    $allPermissions,
+                    static fn (string $permission): bool => $resolvedTenant->allowsPermission($permission)
+                ));
+
+                foreach ($this->roleDefinitions($entitledPermissions) as $baseName => $definition) {
+                    $permissions = $this->filterAvailablePermissions($definition['permissions'], $entitledPermissions);
+                    $roleName = self::roleNameForTenant($resolvedTenant, $baseName);
 
                     $role = Role::withoutTenantScopes()
                         ->withTrashed()
@@ -56,13 +53,13 @@ class CoreRolesSeeder extends Seeder
                             $role->restore();
                         }
                         $role->update([
-                            'tenant_id'   => $tenant->id,
+                            'tenant_id'   => $resolvedTenant->id,
                             'description' => $definition['description'],
                             'is_active'   => true,
                         ]);
                     } else {
                         $role = Role::create([
-                            'tenant_id'   => $tenant->id,
+                            'tenant_id'   => $resolvedTenant->id,
                             'name'        => $roleName,
                             'guard_name'  => 'api',
                             'description' => $definition['description'],
@@ -73,29 +70,7 @@ class CoreRolesSeeder extends Seeder
                     Permission::assignPermissionsToRole($role->id, $permissions, true, 'api');
                 }
             });
-        } finally {
-            if (! $hadTenantContext) {
-                TenantContext::reset();
-            }
-        }
-    }
-
-    /**
-     * Resolve the active tenant from TenantContext (--tenant=...) or fall back to primary.
-     */
-    public static function resolveTenant(): ?Tenant
-    {
-        $current = TenantContext::getCurrentTenant();
-        if ($current instanceof Tenant) {
-            return $current;
-        }
-
-        $tenantId = TenantContext::getTenantId();
-        if ($tenantId !== null) {
-            return Tenant::find($tenantId);
-        }
-
-        return Tenant::where('slug', 'primary')->first() ?? Tenant::first();
+        });
     }
 
     /**
@@ -182,29 +157,29 @@ class CoreRolesSeeder extends Seeder
                     'crm.agreements.customer-contracts.renew',
                     'crm.agreements.customer-contracts.terminate',
                     'crm.orders.work-orders.view',
+                    'fieldops.assignments.assign-work-orders.view',
                 ]))),
             ],
 
             'dispatcher' => [
-                'description' => 'Operations dispatcher: reviews customer work orders, routes & reassigns them to eligible vendors, and tracks execution.',
+                'description' => 'Operations dispatcher: reviews customer work orders, routes & reassigns them to eligible vendors via Assign Work Orders, and tracks execution.',
                 'permissions' => [
                     'crm.accounts.customers.view',
                     'crm.accounts.customer-locations.view',
                     'crm.agreements.customer-contracts.view',
                     'crm.orders.work-orders.view',
-                    'crm.orders.work-orders.create',
-                    'crm.orders.work-orders.update',
                     'crm.orders.work-orders.eligible-services',
-                    'crm.orders.work-orders.assign-provider',
-                    'crm.orders.work-orders.reassign-provider',
                     'crm.orders.work-orders.cancel',
-                    'crm.orders.work-orders.reopen',
                     'vms.catalog.service-categories.view',
                     'vms.catalog.services.view',
                     'vms.catalog.service-areas.view',
                     'vms.catalog.sla-policies.view',
                     'vms.onboarding.vendors.view',
                     'vms.onboarding.vendor-contracts.view',
+                    'fieldops.assignments.assign-work-orders.view',
+                    'fieldops.assignments.assign-work-orders.assign-provider',
+                    'fieldops.assignments.assign-work-orders.reassign-provider',
+                    'fieldops.assignments.assign-work-orders.reopen',
                     'fieldops.assignments.assigned-jobs.view',
                     'fieldops.execution.service-visits.view',
                     'fieldops.completions.job-completions.view',

@@ -31,6 +31,7 @@ return [
                         'type' => 'resource',
                         'icon' => 'briefcase-outline',
                         'model' => true,
+                        'resolver' => true,
 
                         'permissions' => [
                             'view' => 'View tenants',

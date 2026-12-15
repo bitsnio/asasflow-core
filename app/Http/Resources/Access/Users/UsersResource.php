@@ -21,7 +21,13 @@ class UsersResource extends JsonResource
             'site_id' => $this->site_id,
         // @asasflow:generated-fields:end
             'site' => $this->site?->name,
+            'roles' => $this->whenLoaded(
+                'roles',
+                fn (): array => $this->roles->pluck('name')->values()->all(),
+                []
+            ),
             'entity_scopes' => $this->getFormattedEntityScopes(),
+            
         ];
     }
 }

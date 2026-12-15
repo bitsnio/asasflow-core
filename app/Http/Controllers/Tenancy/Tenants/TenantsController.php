@@ -104,4 +104,73 @@ class TenantsController extends Controller
             'Tenant suspended successfully.'
         );
     }
+
+    /**
+     * Resolve custom schema model data for editing a Tenant (formats multi-select option arrays).
+     *
+     * @param  array<string, mixed>  $context
+     * @return array<string, mixed>
+     */
+    public function resolveSchema(int|string|null $id, array $context = []): array
+    {
+        $tenant = is_numeric($id)
+            ? Tenant::findOrFail((int) $id)
+            : Tenant::where('slug', (string) $id)->firstOrFail();
+
+        $allowedModules = array_map(
+            static fn (string $mod): array => ['label' => $mod, 'value' => $mod],
+            array_values(array_filter(
+                array_map(static fn ($item) => is_array($item) ? ($item['value'] ?? null) : $item, (array) ($tenant->allowed_modules ?? [])),
+                static fn ($v): bool => is_string($v) && trim($v) !== ''
+            ))
+        );
+
+        $menuDropdown = app(\Bitsnio\AsasFlow\Foundation\Http\Dropdown\DropdownService::class)
+            ->resolve('menus', 'label', 'value', ['include_landlord' => true]);
+        $menuLabels = [];
+        foreach ((array) ($menuDropdown['data'] ?? []) as $option) {
+            if (is_array($option) && isset($option['value'])) {
+                $menuLabels[strtolower((string) $option['value'])] = (string) ($option['label'] ?? $option['value']);
+            }
+        }
+
+        $allowedMenus = array_map(
+            static function (string $key) use ($menuLabels): array {
+                return [
+                    'label' => $menuLabels[strtolower($key)] ?? $key,
+                    'value' => $key,
+                ];
+            },
+            array_values(array_filter(
+                array_map(static fn ($item) => is_array($item) ? ($item['value'] ?? null) : $item, (array) ($tenant->allowed_menus ?? [])),
+                static fn ($v): bool => is_string($v) && trim($v) !== ''
+            ))
+        );
+
+        return [
+            'id' => $tenant->id,
+            'name' => $tenant->name,
+            'slug' => $tenant->slug,
+            'email' => $tenant->email,
+            'contact_number' => $tenant->contact_number,
+            'domain' => $tenant->domain,
+            'database' => $tenant->database,
+            'plan' => $tenant->plan ?? 'basic',
+            'valid_until' => $tenant->valid_until?->toDateString(),
+            'max_users' => $tenant->max_users,
+            'allowed_modules' => $allowedModules,
+            'allowed_menus' => $allowedMenus,
+            'address' => $tenant->address ?? [
+                'street_address' => '',
+                'city' => '',
+                'state' => '',
+                'postal_code' => '',
+            ],
+            'location_coordinates' => $tenant->location_coordinates ?? [
+                'latitude' => null,
+                'longitude' => null,
+            ],
+            'is_active' => (bool) $tenant->is_active,
+        ];
+    }
 }

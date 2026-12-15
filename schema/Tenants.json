@@ -1,46 +1,104 @@
 {
   "$id": "https://api.bitsnio.com/schemas/tenants.json",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "generator": {
     "model": false,
     "migration": false
   },
   "schema": {
     "title": "Tenant Organization",
-    "description": "Onboarding and workspace configuration for tenants.",
+    "description": "Onboarding, licensing, and module/menu entitlement configuration for tenants.",
     "type": "object",
-    "required": ["name", "slug", "email", "contact_number", "valid_until"],
+    "required": ["name", "slug", "email", "contact_number"],
     "properties": {
       "name": {
         "type": "string",
         "title": "Organization Name",
-        "default": "Bitsnio Corp"
+        "maxLength": 255
       },
       "slug": {
         "type": "string",
-        "title": "Tenant Slug / Subdomain",
+        "title": "Tenant Slug / Subdomain", 
         "pattern": "^[a-z0-9-]+$",
+        "maxLength": 100,
         "description": "Unique identifier used for routing (e.g. acme)"
       },
       "email": {
         "type": "string",
         "format": "email",
-        "title": "Billing / Admin Email"
+        "title": "Billing / Admin Email",
+        "maxLength": 255
       },
       "contact_number": {
         "type": "string",
         "title": "Contact Number",
-        "minLength": 10
+        "minLength": 10,
+        "maxLength": 50
       },
       "domain": {
         "type": "string",
         "title": "Custom Domain",
+        "maxLength": 255,
         "description": "Optional custom domain (e.g. erp.client.com)"
       },
       "database": {
         "type": "string",
         "title": "Database Name",
+        "maxLength": 100,
         "description": "Optional database override for separate DB strategy"
+      },
+      "plan": {
+        "type": "string",
+        "title": "Subscription Plan",
+        "enum": ["basic", "standard", "pro", "enterprise"],
+        "default": "basic"
+      },
+      "valid_until": {
+        "type": "string",
+        "format": "date",
+        "title": "Active Till Date",
+        "description": "Tenant access expires after this date (leave empty for no expiry).",
+        "widget": {
+          "formlyConfig": {
+            "type": "datepicker"
+          }
+        }
+      },
+      "max_users": {
+        "type": "integer",
+        "title": "Maximum Allowed Users",
+        "minimum": 1,
+        "description": "Maximum active users allowed in this tenant (leave empty for unlimited)."
+      },
+      "allowed_modules": {
+        "type": "multi-select",
+        "title": "Allowed Modules",
+        "description": "Select modules enabled for this tenant (leave empty to allow all modules).",
+        "widget": {
+          "formlyConfig": {
+            "type": "multi-select",
+            "props": {
+              "optionsUrl": "/dropdown/modules/name",
+              "placeholder": "All Modules",
+              "filter": true
+            }
+          }
+        }
+      },
+      "allowed_menus": {
+        "type": "multi-select",
+        "title": "Allowed Menus",
+        "description": "Optionally restrict to specific menus within the selected modules (leave empty for all menus).",
+        "widget": {
+          "formlyConfig": {
+            "type": "multi-select",
+            "props": {
+              "optionsUrl": "/dropdown/menus/label/value?module={{allowed_modules}}",
+              "placeholder": "All Menus in Selected Modules",
+              "filter": true
+            }
+          }
+        }
       },
       "address": {
         "type": "object",
@@ -62,8 +120,7 @@
             "type": "string",
             "title": "Postal Code"
           }
-        },
-        "required": ["street_address", "city"]
+        }
       },
       "location_coordinates": {
         "type": "object",
@@ -76,16 +133,6 @@
           "longitude": {
             "type": "number",
             "title": "Longitude"
-          }
-        }
-      },
-      "valid_until": {
-        "type": "string",
-        "format": "date",
-        "title": "Subscription Expiry Date",
-        "widget": {
-          "formlyConfig": {
-            "type": "datepicker"
           }
         }
       },
@@ -103,6 +150,11 @@
     "contact_number": "",
     "domain": null,
     "database": null,
+    "plan": "basic",
+    "valid_until": null,
+    "max_users": null,
+    "allowed_modules": [],
+    "allowed_menus": [],
     "address": {
       "street_address": "",
       "city": "",
@@ -113,7 +165,6 @@
       "latitude": null,
       "longitude": null
     },
-    "valid_until": null,
     "is_active": true
   }
 }

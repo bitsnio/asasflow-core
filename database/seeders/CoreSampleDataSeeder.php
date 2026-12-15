@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Modules\Core\Database\Seeders;
 
 use Bitsnio\AsasFlow\Facades\Permission;
+use Bitsnio\AsasFlow\Features\Tenancy\Models\Tenant;
 use Bitsnio\AsasFlow\Features\Tenancy\Services\TenantContext;
+use Bitsnio\AsasFlow\Foundation\Database\Concerns\TargetsTenant;
+use Bitsnio\AsasFlow\Foundation\Models\Role;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -15,23 +18,29 @@ use Modules\Core\Models\Users;
 
 class CoreSampleDataSeeder extends Seeder
 {
+    use TargetsTenant;
+
     /**
-     * Seed sample regional Sites/Branches and unscoped internal staff Users for the active tenant.
+     * Seed sample regional Sites/Branches and unscoped internal staff Users for the target tenant.
+     *
+     * Requires an explicit target tenant (`--tenant=<id|slug>` or `$tenant` argument).
      */
-    public function run(): void
+    public function run(int|string|null $tenant = null): void
     {
-        $hadTenantContext = TenantContext::getCurrentTenant() !== null || TenantContext::getTenantId() !== null;
+        $this->withTargetTenant($tenant, function (Tenant $resolvedTenant): void {
+            // Ensure operational roles exist for this tenant if CoreSampleDataSeeder is run standalone
+            $expectedRole = CoreRolesSeeder::roleNameForTenant($resolvedTenant, 'business-manager');
+            $hasRoles = Role::withoutTenantScopes()
+                ->where('name', $expectedRole)
+                ->where('guard_name', 'api')
+                ->exists();
 
-        try {
-            DB::transaction(function () {
-                $tenant = CoreRolesSeeder::resolveTenant();
+            if (! $hasRoles) {
+                $this->callWith(CoreRolesSeeder::class, ['tenant' => $resolvedTenant->id]);
+            }
 
-                if (! $tenant) {
-                    $this->call(InitialCoreSeeder::class);
-                    $tenant = CoreRolesSeeder::resolveTenant();
-                }
-
-                TenantContext::setTenant($tenant);
+            DB::transaction(function () use ($resolvedTenant): void {
+                $tenant = $resolvedTenant;
                 $domain = (string) ($tenant->domain ?: ($tenant->slug . '.localhost'));
 
                 // 1. Seed regional tenant sites
@@ -142,10 +151,6 @@ class CoreSampleDataSeeder extends Seeder
                     Permission::assignRoleToUsers($roleName, $user->id, true, 'api');
                 }
             });
-        } finally {
-            if (! $hadTenantContext) {
-                TenantContext::reset();
-            }
-        }
+        });
     }
 }

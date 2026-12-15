@@ -2,13 +2,12 @@
 
 namespace Modules\Core\Http\Resources\Tenancy\Tenants;
 
+use Bitsnio\AsasFlow\Features\Tenancy\Services\TenantEntitlementService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-
 class TenantsResource extends JsonResource
 {
-
     public function toArray(Request $request): array
     {
         return [
@@ -20,11 +19,17 @@ class TenantsResource extends JsonResource
             'contact_number' => $this->contact_number,
             'domain' => $this->domain,
             'database' => $this->database,
+            'plan' => $this->plan,
+            'valid_until' => \Bitsnio\AsasFlow\Foundation\Support\DateFormatter::date($this->valid_until),
+            'max_users' => $this->max_users,
+            'allowed_modules' => $this->allowed_modules,
+            'allowed_menus' => $this->allowed_menus,
             'address' => $this->address,
             'location_coordinates' => $this->location_coordinates,
-            'valid_until' => $this->valid_until,
             'is_active' => $this->is_active,
         // @asasflow:generated-fields:end
+            'is_expired' => method_exists($this->resource, 'isExpired') ? $this->resource->isExpired() : false,
+            'active_users_count' => app(TenantEntitlementService::class)->activeUserCount($this->resource),
         ];
     }
 }

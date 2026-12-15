@@ -26,7 +26,7 @@ class UsersController extends Controller
     public function index()
     {
         $items = $this->paginateQuery(
-            Users::with(['site', 'entityScopes'])
+            Users::with(['site', 'entityScopes', 'roles'])
                 ->withoutSiteScope()
                 ->forActiveEntityScopes(),
             15
@@ -132,6 +132,15 @@ class UsersController extends Controller
 
             if (isset($user->is_active) && (int) $user->is_active === 0) {
                 return $this->forbiddenResponse('Your account is inactive/blocked. Please contact support.');
+            }
+
+            if ($user->tenant) {
+                $inactiveReason = app(\Bitsnio\AsasFlow\Features\Tenancy\Services\TenantEntitlementService::class)
+                    ->getInactiveReason($user->tenant);
+
+                if ($inactiveReason !== null) {
+                    return $this->forbiddenResponse($inactiveReason);
+                }
             }
 
             $fullName = trim(($user->firstName ?? '') . ' ' . ($user->lastName ?? ''));
