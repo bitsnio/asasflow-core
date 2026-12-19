@@ -22,6 +22,7 @@ class TenantsResource extends JsonResource
             'plan' => $this->plan,
             'valid_until' => \Bitsnio\AsasFlow\Foundation\Support\DateFormatter::date($this->valid_until),
             'max_users' => $this->max_users,
+            'max_sites' => $this->max_sites ?? 1,
             'allowed_modules' => $this->allowed_modules,
             'allowed_menus' => $this->allowed_menus,
             'address' => $this->address,
@@ -30,6 +31,7 @@ class TenantsResource extends JsonResource
         // @asasflow:generated-fields:end
             'is_expired' => method_exists($this->resource, 'isExpired') ? $this->resource->isExpired() : false,
             'active_users_count' => app(TenantEntitlementService::class)->activeUserCount($this->resource),
+            'active_sites_count' => app(TenantEntitlementService::class)->activeSiteCount($this->resource),
         ];
     }
 }

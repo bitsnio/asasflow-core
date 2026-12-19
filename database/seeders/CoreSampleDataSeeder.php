@@ -21,7 +21,8 @@ class CoreSampleDataSeeder extends Seeder
     use TargetsTenant;
 
     /**
-     * Seed sample regional Sites/Branches and unscoped internal staff Users for the target tenant.
+     * Seed 1 primary Site (reusing an existing site if present) and unscoped internal staff Users
+     * for the target tenant. Additional sites can be created by the tenant as allowed by `max_sites`.
      *
      * Requires an explicit target tenant (`--tenant=<id|slug>` or `$tenant` argument).
      */
@@ -43,48 +44,25 @@ class CoreSampleDataSeeder extends Seeder
                 $tenant = $resolvedTenant;
                 $domain = (string) ($tenant->domain ?: ($tenant->slug . '.localhost'));
 
-                // 1. Seed regional tenant sites
-                $sampleSites = [
-                    [
-                        'code'      => 'RUH-HQ',
-                        'name'      => 'Riyadh Operations Center',
-                        'phone'     => '+966-11-555-2001',
-                        'email'     => 'riyadh@' . $domain,
-                        'address'   => 'Olaya Towers, King Fahd Road, Riyadh',
-                        'is_active' => true,
-                    ],
-                    [
-                        'code'      => 'JED-BR',
-                        'name'      => 'Jeddah Regional Branch',
-                        'phone'     => '+966-12-555-2002',
-                        'email'     => 'jeddah@' . $domain,
-                        'address'   => 'Corniche Business Park, Jeddah',
-                        'is_active' => true,
-                    ],
-                    [
-                        'code'      => 'DMM-BR',
-                        'name'      => 'Dammam Eastern Hub',
-                        'phone'     => '+966-13-555-2003',
-                        'email'     => 'dammam@' . $domain,
-                        'address'   => 'King Saud Street, Dammam',
-                        'is_active' => true,
-                    ],
-                ];
+                // 1. Reuse existing primary site or create ONLY 1 primary site (respects default max_sites = 1)
+                $primarySite = Sites::withoutTenantScopes()
+                    ->where('tenant_id', $tenant->id)
+                    ->orderBy('id')
+                    ->first();
 
-                $sites = [];
-
-                foreach ($sampleSites as $siteData) {
-                    $existing = Sites::withoutTenantScopes()
-                        ->where('tenant_id', $tenant->id)
-                        ->where('code', $siteData['code'])
-                        ->first();
-
-                    $sites[] = $existing ?? SitesFactory::new()
+                if (! $primarySite) {
+                    $primarySite = SitesFactory::new()
                         ->forTenant($tenant->id)
-                        ->create($siteData);
+                        ->create([
+                            'code'      => 'HQ',
+                            'name'      => $tenant->name . ' HQ',
+                            'phone'     => $tenant->contact_number ?: '+966-11-555-2001',
+                            'email'     => $tenant->email ?: ('hq@' . $domain),
+                            'address'   => 'Headquarters',
+                            'is_active' => true,
+                        ]);
                 }
 
-                $primarySite = $sites[0];
                 TenantContext::setSiteId($primarySite->id);
 
                 // 2. Seed unscoped internal tenant staff logins (password: password123)
@@ -94,35 +72,30 @@ class CoreSampleDataSeeder extends Seeder
                         'firstName' => 'Tariq',
                         'lastName'  => 'Business',
                         'email'     => 'business@' . $domain,
-                        'site_id'   => $sites[0]->id,
                     ],
                     [
                         'role'      => 'dispatcher',
                         'firstName' => 'Omar',
                         'lastName'  => 'Dispatcher',
                         'email'     => 'dispatcher@' . $domain,
-                        'site_id'   => $sites[0]->id,
                     ],
                     [
                         'role'      => 'field-ops-reviewer',
                         'firstName' => 'Faisal',
                         'lastName'  => 'FieldOps',
                         'email'     => 'fieldops@' . $domain,
-                        'site_id'   => $sites[1]->id,
                     ],
                     [
                         'role'      => 'receivables-officer',
                         'firstName' => 'Nadia',
                         'lastName'  => 'Receivables',
                         'email'     => 'receivables@' . $domain,
-                        'site_id'   => $sites[0]->id,
                     ],
                     [
                         'role'      => 'payables-officer',
                         'firstName' => 'Bilal',
                         'lastName'  => 'Payables',
                         'email'     => 'payables@' . $domain,
-                        'site_id'   => $sites[2]->id,
                     ],
                 ];
 
@@ -133,7 +106,7 @@ class CoreSampleDataSeeder extends Seeder
                             'email'     => $staff['email'],
                         ],
                         [
-                            'site_id'   => $staff['site_id'],
+                            'site_id'   => $primarySite->id,
                             'firstName' => $staff['firstName'],
                             'lastName'  => $staff['lastName'],
                             'password'  => Hash::make('password123'),

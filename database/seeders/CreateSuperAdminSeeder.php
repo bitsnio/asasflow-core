@@ -49,6 +49,7 @@ class CreateSuperAdminSeeder extends Seeder
                         'plan'           => 'enterprise',
                         'valid_until'    => null,
                         'max_users'      => null,
+                        'max_sites'      => 1,
                         'allowed_modules' => null,
                         'allowed_menus'  => null,
                         'is_active'      => true,

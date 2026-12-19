@@ -70,6 +70,13 @@
         "minimum": 1,
         "description": "Maximum active users allowed in this tenant (leave empty for unlimited)."
       },
+      "max_sites": {
+        "type": "integer",
+        "title": "Maximum Allowed Sites",
+        "minimum": 1,
+        "default": 1,
+        "description": "Maximum active sites/branches allowed in this tenant (defaults to 1)."
+      },
       "allowed_modules": {
         "type": "multi-select",
         "title": "Allowed Modules",
@@ -153,6 +160,7 @@
     "plan": "basic",
     "valid_until": null,
     "max_users": null,
+    "max_sites": 1,
     "allowed_modules": [],
     "allowed_menus": [],
     "address": {

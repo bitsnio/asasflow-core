@@ -66,6 +66,7 @@ class TenantsRequest extends FormRequest
             'plan' => ['nullable', 'string', 'in:basic,standard,pro,enterprise'],
             'valid_until' => ['nullable', 'date'],
             'max_users' => ['nullable', 'integer', 'min:1'],
+            'max_sites' => ['nullable', 'integer', 'min:1'],
             'allowed_modules' => ['nullable', 'array'],
             'allowed_modules.*' => ['string'],
             'allowed_menus' => ['nullable', 'array'],

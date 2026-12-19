@@ -29,9 +29,12 @@ class TenantsController extends Controller
 
     public function store(TenantsRequest $request): JsonResponse
     {
-        $item = Tenant::create(
-            $request->validated()
-        );
+        $data = $request->validated();
+        if (! isset($data['max_sites']) || $data['max_sites'] === null || (int) $data['max_sites'] < 1) {
+            $data['max_sites'] = (int) config('asasflow.tenancy.default_max_sites', 1);
+        }
+
+        $item = Tenant::create($data);
 
         return $this->createdResponse(
             new TenantsResource($item),
@@ -158,6 +161,7 @@ class TenantsController extends Controller
             'plan' => $tenant->plan ?? 'basic',
             'valid_until' => $tenant->valid_until?->toDateString(),
             'max_users' => $tenant->max_users,
+            'max_sites' => $tenant->max_sites ?? 1,
             'allowed_modules' => $allowedModules,
             'allowed_menus' => $allowedMenus,
             'address' => $tenant->address ?? [
