@@ -56,7 +56,7 @@ class TenantsRequest extends FormRequest
     public function rules(): array
     {
         // @asasflow:generated-rules:start
-        return [
+        $rules = [
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['required', 'string', 'max:100', 'regex:/^[a-z0-9-]+$/u'],
             'email' => ['required', 'string', 'max:255', 'email'],
@@ -80,12 +80,20 @@ class TenantsRequest extends FormRequest
             'location_coordinates.latitude' => ['nullable', 'numeric'],
             'location_coordinates.longitude' => ['nullable', 'numeric'],
             'is_active' => ['nullable', 'boolean'],
-            'admin_first_name' => ['nullable', 'string', 'max:100'],
-            'admin_last_name' => ['nullable', 'string', 'max:100'],
-            'admin_email' => ['nullable', 'email', 'max:255', 'unique:users,email'],
-            'admin_password' => ['required_with:admin_email', 'nullable', 'string', 'min:8', 'confirmed'],
-            'admin_password_confirmation' => ['required_with:admin_password', 'nullable', 'string'],
         ];
+
+        if ($this->isMethod('PUT') || $this->isMethod('PATCH')) {
+            return $rules;
+        }
+
+        return array_merge($rules, [
+            'admin_user' => ['required', 'array'],
+            'admin_user.first_name' => ['nullable', 'string', 'max:100'],
+            'admin_user.last_name' => ['nullable', 'string', 'max:100'],
+            'admin_user.email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'admin_user.password' => ['required', 'string', 'min:8'],
+            'admin_user.password_confirmation' => ['required', 'string', 'same:admin_user.password'],
+        ]);
         // @asasflow:generated-rules:end
     }
 }
