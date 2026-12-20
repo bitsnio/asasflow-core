@@ -153,7 +153,13 @@
       "is_active": {
         "type": "boolean",
         "title": "Active Status",
-        "default": true
+        "default": true,
+        "readOnly": true,
+        "widget": {
+          "formlyConfig": {
+            "type": "hidden"
+          }
+        }
       },
       "admin_user": {
         "type": "object",
