@@ -3,6 +3,7 @@
 namespace Modules\Core\Http\Controllers\Tenancy\Tenants;
 
 use Bitsnio\AsasFlow\Features\Tenancy\Models\Tenant;
+use Bitsnio\AsasFlow\Features\Tenancy\Services\TenantContext;
 use Bitsnio\AsasFlow\Foundation\Http\Traits\JsonResponseTrait;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -53,6 +54,11 @@ class TenantsController extends Controller
             return [$tenant, $provisioned];
         });
 
+        TenantContext::withoutScoping(static function () use ($provisioned): void {
+            $provisioned['user']->load(['roles:id,name', 'site:id,code,name']);
+        });
+        $item->setAttribute('resolved_admin_user', $provisioned['user']);
+
         $meta = [
             'admin_user' => [
                 'id' => $provisioned['user']->id,
@@ -75,6 +81,11 @@ class TenantsController extends Controller
         $item = is_numeric($tenant)
             ? Tenant::findOrFail((int) $tenant)
             : Tenant::where('slug', $tenant)->firstOrFail();
+
+        $item->setAttribute(
+            'resolved_admin_user',
+            app(TenantOnboardingService::class)->resolvePrimaryAdminUser($item)
+        );
 
         return $this->successResponse(
             new TenantsResource($item),

@@ -141,6 +141,11 @@ class TenantOnboardingService
                 $user->syncRoles([$role]);
                 Menu::clearUserMenuCache($user->id);
 
+                // Record the initial admin user ID in tenant settings (no migration needed)
+                $settings = is_array($tenant->settings) ? $tenant->settings : [];
+                $settings['initial_admin_user_id'] = $user->id;
+                $tenant->forceFill(['settings' => $settings])->save();
+
                 return [
                     'user' => $user,
                     'role' => $role,
@@ -174,5 +179,61 @@ class TenantOnboardingService
         }
 
         return $tenant->slug . '-admin';
+    }
+
+    /**
+     * Resolve the initial / primary admin user for a tenant in a role-name-agnostic,
+     * cross-tenant-safe manner:
+     *  1. Tracked `settings.initial_admin_user_id` recorded during tenant onboarding.
+     *  2. Earliest user in the tenant holding the tenant's first created role.
+     *  3. Earliest user in the tenant with any assigned role.
+     *  4. Earliest user belonging to the tenant.
+     */
+    public function resolvePrimaryAdminUser(Tenant $tenant): ?Users
+    {
+        return TenantContext::withoutScoping(function () use ($tenant): ?Users {
+            $baseQuery = static fn () => Users::query()
+                ->with(['roles:id,name', 'site:id,code,name'])
+                ->where('tenant_id', $tenant->id);
+
+            // 1. Tracked initial admin user ID recorded during onboarding
+            $trackedId = is_array($tenant->settings) ? ($tenant->settings['initial_admin_user_id'] ?? null) : null;
+            if (is_numeric($trackedId)) {
+                $trackedUser = $baseQuery()->whereKey((int) $trackedId)->first();
+                if ($trackedUser !== null) {
+                    return $trackedUser;
+                }
+            }
+
+            // 2. Earliest user holding the tenant's first created role
+            $firstTenantRole = Role::query()
+                ->where('tenant_id', $tenant->id)
+                ->orderBy('id')
+                ->first();
+
+            if ($firstTenantRole !== null) {
+                $firstRoleUser = $baseQuery()
+                    ->whereHas('roles', static fn ($q) => $q->where('roles.id', $firstTenantRole->id))
+                    ->orderBy('id')
+                    ->first();
+
+                if ($firstRoleUser !== null) {
+                    return $firstRoleUser;
+                }
+            }
+
+            // 3. Earliest user in the tenant with any assigned role
+            $anyRoleUser = $baseQuery()
+                ->whereHas('roles')
+                ->orderBy('id')
+                ->first();
+
+            if ($anyRoleUser !== null) {
+                return $anyRoleUser;
+            }
+
+            // 4. Fallback to the earliest user in the tenant
+            return $baseQuery()->orderBy('id')->first();
+        });
     }
 }
