@@ -7,8 +7,11 @@ use Bitsnio\AsasFlow\Foundation\Http\Traits\JsonResponseTrait;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Modules\Core\Http\Requests\Tenancy\Tenants\TenantsRequest;
 use Modules\Core\Http\Resources\Tenancy\Tenants\TenantsResource;
+use Modules\Core\Services\TenantOnboardingService;
 
 class TenantsController extends Controller
 {
@@ -29,16 +32,55 @@ class TenantsController extends Controller
 
     public function store(TenantsRequest $request): JsonResponse
     {
-        $data = $request->validated();
-        if (! isset($data['max_sites']) || $data['max_sites'] === null || (int) $data['max_sites'] < 1) {
-            $data['max_sites'] = (int) config('asasflow.tenancy.default_max_sites', 1);
+        $validated = $request->validated();
+        $adminKeys = [
+            'admin_first_name',
+            'admin_last_name',
+            'admin_email',
+            'admin_password',
+            'admin_password_confirmation',
+        ];
+
+        $tenantData = Arr::except($validated, $adminKeys);
+        if (! isset($tenantData['max_sites']) || $tenantData['max_sites'] === null || (int) $tenantData['max_sites'] < 1) {
+            $tenantData['max_sites'] = (int) config('asasflow.tenancy.default_max_sites', 1);
         }
 
-        $item = Tenant::create($data);
+        $adminEmail = isset($validated['admin_email']) ? trim((string) $validated['admin_email']) : '';
+
+        [$item, $provisioned] = DB::transaction(function () use ($tenantData, $validated, $adminEmail): array {
+            $tenant = Tenant::create($tenantData);
+            $provisioned = null;
+
+            if ($adminEmail !== '') {
+                $provisioned = app(TenantOnboardingService::class)->provisionInitialAdmin($tenant, [
+                    'firstName' => $validated['admin_first_name'] ?? null,
+                    'lastName' => $validated['admin_last_name'] ?? null,
+                    'email' => $adminEmail,
+                    'password' => (string) ($validated['admin_password'] ?? ''),
+                ]);
+            }
+
+            return [$tenant, $provisioned];
+        });
+
+        $meta = [];
+        if ($provisioned !== null) {
+            $meta['admin_user'] = [
+                'id' => $provisioned['user']->id,
+                'email' => $provisioned['user']->email,
+                'role' => $provisioned['role']->name,
+                'site_id' => $provisioned['site']->id,
+            ];
+        }
 
         return $this->createdResponse(
             new TenantsResource($item),
-            'Tenant created successfully.'
+            $provisioned !== null
+                ? 'Tenant and initial administrator account created successfully.'
+                : 'Tenant created successfully.',
+            [],
+            $meta
         );
     }
 
@@ -63,7 +105,13 @@ class TenantsController extends Controller
             : Tenant::where('slug', $tenant)->firstOrFail();
 
         $item->update(
-            $request->validated()
+            Arr::except($request->validated(), [
+                'admin_first_name',
+                'admin_last_name',
+                'admin_email',
+                'admin_password',
+                'admin_password_confirmation',
+            ])
         );
 
         return $this->successResponse(

@@ -80,6 +80,11 @@ class TenantsRequest extends FormRequest
             'location_coordinates.latitude' => ['nullable', 'numeric'],
             'location_coordinates.longitude' => ['nullable', 'numeric'],
             'is_active' => ['nullable', 'boolean'],
+            'admin_first_name' => ['nullable', 'string', 'max:100'],
+            'admin_last_name' => ['nullable', 'string', 'max:100'],
+            'admin_email' => ['nullable', 'email', 'max:255', 'unique:users,email'],
+            'admin_password' => ['required_with:admin_email', 'nullable', 'string', 'min:8', 'confirmed'],
+            'admin_password_confirmation' => ['required_with:admin_password', 'nullable', 'string'],
         ];
         // @asasflow:generated-rules:end
     }

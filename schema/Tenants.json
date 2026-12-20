@@ -5,6 +5,17 @@
     "model": false,
     "migration": false
   },
+  "operations": {
+    "edit": {
+      "exclude": [
+        "admin_first_name",
+        "admin_last_name",
+        "admin_email",
+        "admin_password",
+        "admin_password_confirmation"
+      ]
+    }
+  },
   "schema": {
     "title": "Tenant Organization",
     "description": "Onboarding, licensing, and module/menu entitlement configuration for tenants.",
@@ -147,6 +158,56 @@
         "type": "boolean",
         "title": "Active Status",
         "default": true
+      },
+      "admin_first_name": {
+        "type": ["string", "null"],
+        "title": "Tenant Admin First Name",
+        "maxLength": 100,
+        "virtual": true,
+        "description": "Optional: initial administrator first name (defaults to Organization Name)."
+      },
+      "admin_last_name": {
+        "type": ["string", "null"],
+        "title": "Tenant Admin Last Name",
+        "maxLength": 100,
+        "virtual": true,
+        "description": "Optional: initial administrator last name (defaults to Admin)."
+      },
+      "admin_email": {
+        "type": ["string", "null"],
+        "format": "email",
+        "title": "Tenant Admin Email",
+        "maxLength": 255,
+        "virtual": true,
+        "description": "Provide email & password to automatically create the tenant's HQ site, admin role, and administrator login."
+      },
+      "admin_password": {
+        "type": ["string", "null"],
+        "title": "Tenant Admin Password",
+        "minLength": 8,
+        "virtual": true,
+        "widget": {
+          "formlyConfig": {
+            "type": "password",
+            "props": {
+              "placeholder": "Minimum 8 characters"
+            }
+          }
+        }
+      },
+      "admin_password_confirmation": {
+        "type": ["string", "null"],
+        "title": "Confirm Admin Password",
+        "minLength": 8,
+        "virtual": true,
+        "widget": {
+          "formlyConfig": {
+            "type": "password",
+            "props": {
+              "placeholder": "Re-enter admin password"
+            }
+          }
+        }
       }
     }
   },
@@ -173,6 +234,11 @@
       "latitude": null,
       "longitude": null
     },
-    "is_active": true
+    "is_active": true,
+    "admin_first_name": null,
+    "admin_last_name": null,
+    "admin_email": null,
+    "admin_password": null,
+    "admin_password_confirmation": null
   }
 }
