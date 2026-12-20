@@ -2,8 +2,10 @@
 
 namespace Modules\Core\Http\Requests\Tenancy\Tenants;
 
+use Bitsnio\AsasFlow\Features\Tenancy\Models\Tenant;
 use Bitsnio\AsasFlow\Foundation\Http\Traits\HandlesApiValidation;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class TenantsRequest extends FormRequest
 {
@@ -55,10 +57,16 @@ class TenantsRequest extends FormRequest
 
     public function rules(): array
     {
+        $tenantId = $this->resolveCurrentTenantId();
+        $slugUniqueRule = Rule::unique('asasflow_tenants', 'slug');
+        if ($tenantId !== null) {
+            $slugUniqueRule->ignore($tenantId);
+        }
+
         // @asasflow:generated-rules:start
         $rules = [
             'name' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:100', 'regex:/^[a-z0-9-]+$/u'],
+            'slug' => ['required', 'string', 'max:100', 'regex:/^[a-z0-9-]+$/u', $slugUniqueRule],
             'email' => ['required', 'string', 'max:255', 'email'],
             'contact_number' => ['required', 'string', 'min:10', 'max:50'],
             'domain' => ['nullable', 'string', 'max:255'],
@@ -95,5 +103,26 @@ class TenantsRequest extends FormRequest
             'admin_user.password_confirmation' => ['required', 'string', 'same:admin_user.password'],
         ]);
         // @asasflow:generated-rules:end
+    }
+
+    protected function resolveCurrentTenantId(): ?int
+    {
+        $routeTenant = $this->route('tenant');
+
+        if ($routeTenant instanceof Tenant) {
+            return (int) $routeTenant->getKey();
+        }
+
+        if (is_numeric($routeTenant)) {
+            return (int) $routeTenant;
+        }
+
+        if (is_string($routeTenant) && trim($routeTenant) !== '') {
+            $id = Tenant::query()->where('slug', trim($routeTenant))->value('id');
+
+            return $id !== null ? (int) $id : null;
+        }
+
+        return null;
     }
 }
